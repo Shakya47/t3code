@@ -9,6 +9,11 @@ import * as Schema from "effect/Schema";
 import * as Schedule from "effect/Schedule";
 import * as Semaphore from "effect/Semaphore";
 
+import {
+  attachPipItUpWindowHooks,
+  handlePipItUpWindowOpen,
+  isPipItUpPopup,
+} from "@pip-it-up/core/electron";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
@@ -811,7 +816,15 @@ export const make = Effect.gen(function* () {
       }
       return { action: "deny" } as const;
     };
+    attachPipItUpWindowHooks(window.webContents, { deferShow: true });
     window.webContents.setWindowOpenHandler((details) => {
+      const pipResult = handlePipItUpWindowOpen(details, {
+        backgroundColor: window.getBackgroundColor(),
+        deferShow: true,
+      });
+      if (pipResult) {
+        return pipResult;
+      }
       if (details.url !== "about:blank" || !allowedThreadPopoutNames.delete(details.frameName)) {
         return openWebLink(details);
       }
@@ -882,7 +895,26 @@ export const make = Effect.gen(function* () {
         void runPromise(electronApp.quit);
       },
     });
-    window.webContents.on("did-create-window", (popout, { frameName }) => {
+    window.webContents.on("did-create-window", (popout, details) => {
+      const { frameName } = details;
+      if (isPipItUpPopup(details)) {
+        const throttleKey = `pip-it-up:${frameName || "popup"}`;
+        holdBackgroundThrottlingOff(window.webContents, throttleKey, true);
+        popout.webContents.setZoomLevel(window.webContents.getZoomLevel());
+        popout.webContents.setWindowOpenHandler(openWebLink);
+        popout.webContents.on("will-navigate", (event, url) => {
+          event.preventDefault();
+          if (Option.isSome(ElectronShell.parseSafeExternalUrl(url))) {
+            void runPromise(electronShell.openExternal(url));
+          }
+        });
+        popout.once("closed", () => {
+          if (!window.isDestroyed()) {
+            holdBackgroundThrottlingOff(window.webContents, throttleKey, false);
+          }
+        });
+        return;
+      }
       threadPopouts.set(frameName, popout);
       // The app runs in this window's page. A covered or minimized page stops its frames,
       // timers and resize observers, which would freeze every pop-out it draws.

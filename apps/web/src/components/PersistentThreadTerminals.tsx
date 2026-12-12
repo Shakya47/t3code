@@ -8,7 +8,7 @@ import {
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
-import { useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { lazy, memo, Suspense, useEffect } from "react";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -27,6 +27,7 @@ import { useKnownTerminalSessions, useTerminalDrawerSessions } from "../state/te
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadTerminalActions } from "./terminal/useThreadTerminalActions";
 import { resolveTerminalWorktreePath } from "./ChatView.logic";
+import { PipPanelShell } from "./PipPanelShell";
 
 const loadThreadTerminalDrawer = () => import("./ThreadTerminalDrawer");
 
@@ -75,6 +76,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   keybindings,
   onAddTerminalContext,
 }: PersistentThreadTerminalDrawerProps) {
+  const gt = useGT();
   const messages = useMessages();
   const canOperateTerminal = useEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope);
   const terminalActions = useThreadTerminalActions(threadRef);
@@ -218,37 +220,43 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
         )}
       >
         <div className="min-h-0 overflow-clip">
-          <ThreadTerminalDrawer
-            threadRef={threadRef}
-            threadId={threadId}
-            cwd={cwd}
-            worktreePath={effectiveWorktreePath}
-            runtimeEnv={runtimeEnv}
-            visible={visible}
-            height={terminalUiState.terminalHeight}
-            composerHeight={composerHeight}
-            // Known-session order is MRU and changes on focus; persisted store order keeps sidebar labels stable.
-            terminalIds={
-              canOperateTerminal ? terminalUiState.terminalIds : serverOrderedTerminalIds
-            }
-            activeTerminalId={terminalUiState.activeTerminalId}
-            terminalGroups={terminalUiState.terminalGroups}
-            activeTerminalGroupId={terminalUiState.activeTerminalGroupId}
-            onSplitTerminal={splitTerminal}
-            onSplitTerminalVertical={splitTerminalVertical}
-            onNewTerminal={createNewTerminal}
-            splitShortcutLabel={visible ? splitShortcutLabel : undefined}
-            splitVerticalShortcutLabel={visible ? splitVerticalShortcutLabel : undefined}
-            newShortcutLabel={visible ? newShortcutLabel : undefined}
-            closeShortcutLabel={visible ? closeShortcutLabel : undefined}
-            keybindings={keybindings}
-            onActiveTerminalChange={activateTerminal}
-            onCloseTerminal={closeTerminal}
-            onHeightChange={setTerminalHeight}
-            onAddTerminalContext={handleAddTerminalContext}
-            terminalLabelsById={terminalLabelsById}
-            terminalLaunchLocationsById={terminalLaunchLocationsById}
-          />
+          <PipPanelShell
+            id={`t3-terminal-${threadId}`}
+            panelTitle={gt`T3 Terminal`}
+            controlsClassName="top-auto bottom-2 right-2"
+          >
+            <ThreadTerminalDrawer
+              threadRef={threadRef}
+              threadId={threadId}
+              cwd={cwd}
+              worktreePath={effectiveWorktreePath}
+              runtimeEnv={runtimeEnv}
+              visible={visible}
+              height={terminalUiState.terminalHeight}
+              composerHeight={composerHeight}
+              // Known-session order is MRU and changes on focus; persisted store order keeps sidebar labels stable.
+              terminalIds={
+                canOperateTerminal ? terminalUiState.terminalIds : serverOrderedTerminalIds
+              }
+              activeTerminalId={terminalUiState.activeTerminalId}
+              terminalGroups={terminalUiState.terminalGroups}
+              activeTerminalGroupId={terminalUiState.activeTerminalGroupId}
+              onSplitTerminal={splitTerminal}
+              onSplitTerminalVertical={splitTerminalVertical}
+              onNewTerminal={createNewTerminal}
+              splitShortcutLabel={visible ? splitShortcutLabel : undefined}
+              splitVerticalShortcutLabel={visible ? splitVerticalShortcutLabel : undefined}
+              newShortcutLabel={visible ? newShortcutLabel : undefined}
+              closeShortcutLabel={visible ? closeShortcutLabel : undefined}
+              keybindings={keybindings}
+              onActiveTerminalChange={activateTerminal}
+              onCloseTerminal={closeTerminal}
+              onHeightChange={setTerminalHeight}
+              onAddTerminalContext={handleAddTerminalContext}
+              terminalLabelsById={terminalLabelsById}
+              terminalLaunchLocationsById={terminalLaunchLocationsById}
+            />
+          </PipPanelShell>
         </div>
       </div>
     </Suspense>

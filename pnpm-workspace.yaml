@@ -441,3 +441,5 @@ minimumReleaseAgeExclude:
   - nitro-ui-runtime@0.4.0
   - knip@6.53.0
   - agent-device@0.22.0
+  - "@pip-it-up/core@0.4.0"
+  - "@pip-it-up/react@0.4.0"
